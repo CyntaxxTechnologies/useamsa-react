@@ -1,7 +1,7 @@
 {
-  "name": "@amsa/react",
-  "private": true,
-  "version": "0.0.0",
+  "name": "@useamsa/react",
+  "private": false,
+  "version": "1.0.0",
   "description": "Official Amsa React SDK",
   "type": "module",
   "files": [
