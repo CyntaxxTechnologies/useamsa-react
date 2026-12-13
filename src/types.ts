@@ -6,77 +6,64 @@ export type AmsaConfig = {
 export type AmsaConnectParams = {
     publicKey: string;
     params: OpenCallParams;
-    events?: OpenCallEvents;
+    events?: CallEvents;
 }
 
 export type OpenCallParams = {
     queueId: number;
-    callerEmail: string;
+    callerEmail?: string;
     callerName?: string;
     callerMetadata?: Record<string, any>;
 }
 
-export type CreateCallerParams = {
-    queueId: number;
-    name?: string;
-    email?: string;
-    metadata?: Record<string, any>;
+export type CallEvents = {
+    onStart?: (payload: CallStartedEvent) => void;
+    onEnd?: (payload: CallEndedEvent) => void;
+    onClose?: (payload: CallCloseEvent) => void;
+    onError?: (payload: CallErrorEvent) => void;
 }
 
-export type UpdateCallerParams = {
+interface CallStartedEvent {
+    callId: number;
     callerId: number;
-    name?: string;
-    email?: string;
-    metadata?: Record<string, any>;
+    queueId: number;
 }
 
-export type ConnectionEvents = {
-  onOpen?: () => void;
-  onQueued?: (info: { callId: string; position: number }) => void;
-  onConnected?: (info: { callId: string; startedAt: string }) => void;
-  onCallEnded?: (result: CallResult) => void;
+interface CallEndedEvent {
+    callId: number;
+    callerId: number;
+    agentId: number;
+    queueId: number;
+    durationSeconds: number;
+    endedBy: 'CALLER' | 'AGENT' | 'CONNECTION_LOST';
 }
 
-export type OpenCallEvents = {
-  onSuccess?: (result: CallResult) => void;
-  onCancel?: (result: CallResult) => void;
-  onError?: (error: CallError) => void;
-  onClose?: (summary: { callId?: string; status: CallResult['status'] | 'error' | 'dismissed' }) => void;
+interface CallErrorEvent {
+    callId?: number;
+    callerId?: number;
+    agentId?: number;
+    queueId?: number;
+    code: 'INVALID_KEY' | 'ORIGIN_NOT_ALLOWED' | 'UNAVAILABLE' | 'CONNECTION_FAILED' | 'NETWORK' | 'UNKNOWN';
+    message: string;
 }
 
-export type CallEndReason =
-  | 'completed'           // normal hang-up by either side
-  | 'abandoned'         // caller left before connecting
-  | 'dropped'             // connection lost and not recovered
-  | 'unavailable'           // queue closed or nobody available
-  | 'error';
-
-export type CallResult = {
-  callId: string;
-  status: 'completed' | 'cancelled' | 'failed';
-  reason: CallEndReason;
-  durationSeconds: number;
-  waitedSeconds: number;
-  rating?: number;
-}
-
-export type CallError = {
-  code: 'INVALID_KEY' | 'ORIGIN_NOT_ALLOWED' | 'LINE_CLOSED' | 'NO_BALANCE'
-      | 'MIC_DENIED' | 'MIC_NOT_FOUND' | 'NETWORK' | 'TOKEN_INVALID'
-      | 'RATE_LIMITED' | 'UNKNOWN';
-  message: string;
-  recoverable: boolean;      // true if retrying could work
-  callId?: string;
+interface CallCloseEvent {
+    callId?: number;
+    callerId?: number;
+    agentId?: number;
+    queueId?: number;
+    status: 'COMPLETED' | 'ABANDONED' | 'FAILED' | 'DISMISSED' | 'UNAVAILABLE';
 }
 
 export type AvailabilityResult = {
+    isAvailable: boolean;
     waitTimeInMinutes: number;
 }
 
 export type AmsaContext = {
     isOpen: boolean;
-    openCall: (params: OpenCallParams, events?: OpenCallEvents) => Promise<void>;
-    closeCall: () => Promise<void>;
+    openCall: (params: OpenCallParams, events?: CallEvents) => Promise<void>;
+    closeCall: () => void;
     getAvailability: () => Promise<AvailabilityResult>;
 }
 

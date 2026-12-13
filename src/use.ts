@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { useState } from 'react';
 import useAmsaScript from './script';
-import type { AmsaConfig, AmsaConnectParams, AmsaContext, AvailabilityResult, OpenCallEvents, OpenCallParams } from './types';
+import type { AmsaConfig, AmsaConnectParams, AmsaContext, AvailabilityResult, CallEvents, OpenCallParams } from './types';
 
 export default function useAmsa(amsaConfig: AmsaConfig): AmsaContext {
     const [isOpen, setIsOpen] = useState(false);
     const [isAmsaScriptLoading, setIsAmsaScriptLoading] = useState(false);
+    const [close, setClose] = useState<() => void>();
 
-    async function openCall(data: OpenCallParams, events?: OpenCallEvents): Promise<void> {
+    async function openCall(data: OpenCallParams, events?: CallEvents): Promise<void> {
         if (isAmsaScriptLoading) return;
 
         // @ts-ignore
@@ -26,24 +27,26 @@ export default function useAmsa(amsaConfig: AmsaConfig): AmsaContext {
         }
 
         // @ts-ignore
-        window.AmsaConnect(params);
+        setClose(window.AmsaConnect(params));
 
         setIsOpen(true);
     }
 
-    async function closeCall(): Promise<void> {
+    function closeCall(): void {
         setIsOpen(false);
-
-        document.getElementsByName('connect').forEach(item => {
-            item.setAttribute('style', 'position:fixed;top:0;left:0;z-index:-1;border:none;opacity:0;pointer-events:none;width:100%;height:100%;');
-            item.setAttribute('id', 'flwpugpaidid');
-            item.setAttribute('src', 'https://connect.useamsa.com');
-            document.body.style.overflow = '';
-        });
+        if (close) close();
     }
 
     async function getAvailability(): Promise<AvailabilityResult> {
-        return { waitTimeInMinutes: 60 }
+        const response = await fetch("https://cloud.useamsa.com/api/v1/business/availability", {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${amsaConfig.publicKey}`, 'Accept': 'application/json' }
+        });
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+        const result = await response.json();
+
+        return { isAvailable: result.data.isOpen, waitTimeInMinutes: result.data.waitTimeInMinutes };
     }
 
     return { isOpen, openCall, closeCall, getAvailability };
