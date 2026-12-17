@@ -46,7 +46,7 @@ export default function useAmsa(amsaConfig: AmsaConfig): AmsaContext {
 
         const result = await response.json();
 
-        return { isAvailable: result.data.isOpen, waitTimeInMinutes: result.data.waitTimeInMinutes };
+        return { isAvailable: result.data.isOpen, waitTimeInSeconds: result.data.waitTimeInSeconds };
     }
 
     return { isOpen, openCall, closeCall, getAvailability };

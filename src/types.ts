@@ -57,7 +57,7 @@ interface CallCloseEvent {
 
 export type AvailabilityResult = {
     isAvailable: boolean;
-    waitTimeInMinutes: number;
+    waitTimeInSeconds: number;
 }
 
 export type AmsaContext = {
